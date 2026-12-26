@@ -1,4 +1,5 @@
 import { expect } from 'chai';
+import { Meteor } from 'meteor/meteor';
 import { Mongo } from 'meteor/mongo';
 import SimpleSchema from 'meteor/aldeed:simple-schema';
 
@@ -9,6 +10,16 @@ collection.attachSchema(new SimpleSchema({
   insertOnly: { type: String, optional: true, denyUpdate: true },
   updateOnly: { type: String, optional: true, denyInsert: true },
 }));
+
+function upsert(selector) {
+  const modifier = { $set: { insertOnly: 'blocked' } };
+  // Meteor 2's client upsertAsync delegates to sync update, which reports
+  // validation errors through a callback and returns no result to unpack.
+  if (Meteor.isClient && !Meteor.isFibersDisabled) {
+    return collection.updateAsync(selector, modifier, { upsert: true });
+  }
+  return collection.upsertAsync(selector, modifier);
+}
 
 async function expectDenied(operation, field, type, message) {
   let rejection;
@@ -45,7 +56,7 @@ describe('schema-deny compatibility', () => {
 
   it('rejects denyUpdate fields during an upsert that would insert', async () => {
     await expectDenied(
-      () => collection.upsertAsync({ _id: 'missing' }, { $set: { insertOnly: 'blocked' } }),
+      () => upsert({ _id: 'missing' }),
       'insertOnly', 'updateNotAllowed', 'cannot be set during an update',
     );
     expect(await collection.find().countAsync()).to.equal(0);
@@ -54,7 +65,7 @@ describe('schema-deny compatibility', () => {
   it('rejects denyUpdate fields during an upsert that would update', async () => {
     const id = await collection.insertAsync({ insertOnly: 'original' });
     await expectDenied(
-      () => collection.upsertAsync(id, { $set: { insertOnly: 'blocked' } }),
+      () => upsert(id),
       'insertOnly', 'updateNotAllowed', 'cannot be set during an update',
     );
     expect((await collection.findOneAsync(id)).insertOnly).to.equal('original');
