@@ -20,7 +20,7 @@ The test app uses Meteor 3.5.3. CI tests Collection2 4.0.4 / SimpleSchema 1.13.1
 
 ## Usage
 
-If you set `denyUpdate: true`, updates and upserts that set the field will fail, even if an upsert would insert a new document. For instance:
+If you set `denyUpdate: true`, updates and upserts that modify the field will fail, even if an upsert would insert a new document. For instance:
 
 ```js
 const postSchema = new SimpleSchema({
