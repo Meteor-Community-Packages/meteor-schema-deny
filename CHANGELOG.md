@@ -1,5 +1,18 @@
 # Change Log
 
+## 5.1.0
+
+- Add support for Collection2 5 with SimpleSchema 3. Existing Collection2 4 and SimpleSchema 1 and 2 dependency ranges remain available.
+- Skip schemas without SimpleSchema’s `addValidator` API so other Collection2 adapters can coexist in the same app. Deny rules apply only to SimpleSchema fields.
+- Test allowed and rejected async writes on the server and in the browser, including upserts with and without a matching document.
+
+Collection2 5 requires Meteor 3.1.2+ and the async write methods `insertAsync`, `updateAsync`, and `upsertAsync`. Apps using Collection2 4 can keep their existing Meteor version.
+
+## 5.0.0
+
+- Load Collection2 statically so the schema attachment listener is ready when application code runs.
+- Update the test app for Meteor 2 and 3.
+
 ## 4.0.2
 
 Updated dependencies for `aldeed:collection2@4.0.4`
