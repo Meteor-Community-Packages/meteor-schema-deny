@@ -11,6 +11,7 @@ collection.attachSchema(new SimpleSchema({
 async function expectDenied(operation, field, type, message) {
   const error = await operation().then(() => null, (err) => err);
   expect(error, 'the write must reject').to.be.an.instanceOf(Error);
+  expect(error.invalidKeys).to.deep.include({ name: field, type, value: 'blocked' });
   expect(error.message).to.include(message);
   const errors = collection.simpleSchema().namedContext().validationErrors();
   expect(errors).to.have.lengthOf(1);
@@ -48,12 +49,25 @@ describe('deny', () => {
     expect((await collection.findOneAsync(id)).denyUpdate).to.equal('initial');
   });
 
-  it('denies upserts that set denyUpdate', async () => {
+  it('denies upserts that would insert a denyUpdate field', async () => {
     await expectDenied(
       () => collection.upsertAsync({ _id: 'upsert' }, { $set: { denyUpdate: 'blocked' } }),
       'denyUpdate', 'updateNotAllowed', 'Deny update cannot be set during an update',
     );
     expect(await collection.findOneAsync('upsert')).to.equal(undefined);
+  });
+
+  it('denies upserts that would change an existing denyUpdate field', async () => {
+    const id = await collection.insertAsync({ denyUpdate: 'initial' });
+    await expectDenied(
+      () => collection.upsertAsync({ _id: id }, { $set: { denyUpdate: 'blocked' } }),
+      'denyUpdate', 'updateNotAllowed', 'Deny update cannot be set during an update',
+    );
+    expect((await collection.findOneAsync(id)).denyUpdate).to.equal('initial');
+  });
+
+  it('ignores schemas without the SimpleSchema validator API', () => {
+    expect(() => Collection2.emit('schema.attached', collection, { type: 'object' })).not.to.throw();
   });
 
   it('allows writes that omit denied fields', async () => {

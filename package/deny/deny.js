@@ -7,6 +7,9 @@ import SimpleSchema from 'meteor/aldeed:simple-schema';
 SimpleSchema.extendOptions(['denyInsert', 'denyUpdate']);
 
 Collection2.on('schema.attached', (collection, ss) => {
+  // Collection2 5 also emits this event for other schema adapters.
+  if (typeof ss?.addValidator !== 'function') return;
+
   if (ss.version >= 2 && ss.messageBox && typeof ss.messageBox.messages === 'function') {
     ss.messageBox.messages({
       en: {
