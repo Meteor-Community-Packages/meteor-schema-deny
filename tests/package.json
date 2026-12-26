@@ -10,7 +10,7 @@
     "@babel/runtime": "^7.29.19",
     "chai": "^4.5.0",
     "meteor-node-stubs": "^1.2.32",
-    "puppeteer": "^18.2.1"
+    "puppeteer": "^26.3.0"
   },
   "devDependencies": {}
 }
